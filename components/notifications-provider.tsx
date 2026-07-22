@@ -67,59 +67,51 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const inflight = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
-    // hide notif
-    // notification API call disabled temporarily — restore the block below
-    // when the final caching/optimisation solution is in place.
-    return;
     // cancel any in-flight duplicate so React StrictMode double-invoke,
     // rapid interval overlap, or a stalled request cannot pile up.
-    // inflight.current?.abort();
-    // const controller = new AbortController();
-    // inflight.current = controller;
-    // try {
-    //   const res = await fetch("/api/notifications", {
-    //     cache: "no-store",
-    //     signal: controller.signal,
-    //   });
-    //   if (!res.ok) return;
-    //   const data = (await res.json()) as {
-    //     unread: number;
-    //     items: NotificationItem[];
-    //   };
-    //   setUnread(data.unread);
-    //   setItems(data.items);
-    //   // Surface newly arrived unread items as transient toasts.
-    //   const incoming = data.items.filter((n) => !n.read);
-    //   if (seen.current === null) {
-    //     seen.current = new Set(incoming.map((n) => n.id));
-    //   } else {
-    //     const fresh = incoming.filter((n) => !seen.current!.has(n.id));
-    //     if (fresh.length) {
-    //       fresh.forEach((n) => seen.current!.add(n.id));
-    //       setToasts((cur) => [...cur, ...fresh].slice(-3));
-    //       setTimeout(() => {
-    //         setToasts((cur) =>
-    //           cur.filter((t) => !fresh.some((f) => f.id === t.id)),
-    //         );
-    //       }, TOAST_TTL_MS);
-    //     }
-    //   }
-    // } catch {
-    //   /* aborted or offline — retry on next tick */
-    // }
+    inflight.current?.abort();
+    const controller = new AbortController();
+    inflight.current = controller;
+    try {
+      const res = await fetch("/api/notifications", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        unread: number;
+        items: NotificationItem[];
+      };
+      setUnread(data.unread);
+      setItems(data.items);
+      // Surface newly arrived unread items as transient toasts.
+      const incoming = data.items.filter((n) => !n.read);
+      if (seen.current === null) {
+        seen.current = new Set(incoming.map((n) => n.id));
+      } else {
+        const fresh = incoming.filter((n) => !seen.current!.has(n.id));
+        if (fresh.length) {
+          fresh.forEach((n) => seen.current!.add(n.id));
+          setToasts((cur) => [...cur, ...fresh].slice(-3));
+          setTimeout(() => {
+            setToasts((cur) =>
+              cur.filter((t) => !fresh.some((f) => f.id === t.id)),
+            );
+          }, TOAST_TTL_MS);
+        }
+      }
+    } catch {
+      /* aborted or offline — retry on next tick */
+    }
   }, []);
 
   useEffect(() => {
-    // hide notif
-    // notification API polling disabled temporarily — no mount fetch and no
-    // interval. Re-enable together with the `load()` body above.
-    return;
-    // load();
-    // const t = setInterval(load, POLL_MS);
-    // return () => {
-    //   clearInterval(t);
-    //   inflight.current?.abort();
-    // };
+    load();
+    const t = setInterval(load, POLL_MS);
+    return () => {
+      clearInterval(t);
+      inflight.current?.abort();
+    };
   }, [load]);
 
   const dismissToast = useCallback((id: string) => {
