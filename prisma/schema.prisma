@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  password      String
+  name          String
+  title         String?
+  role          String // APPLICANT | ENGINEER | ADMIN
+  orgId         String?
+  org           Organization?  @relation(fields: [orgId], references: [id])
+  notifications Notification[]
+}
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  type        String // CONSULTANT | AUTHORITY
+  licenseNo   String?
+  users       User[]
+  submissions Submission[]
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Document {
+  id          String        @id @default(cuid())
+  filename    String
+  sha256      String        @unique
+  pageCount   Int
+  createdAt   DateTime      @default(now())
+  pages       DrawingPage[]
+  submissions Submission[]
+}
+
+model DrawingPage {
+  id         String          @id @default(cuid())
+  documentId String
+  document   Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  pageNo     Int
+  floorLabel String
+  camPrefix  String?
+  width      Int
+  height     Int
+  imagePath  String
+  thumbPath  String
+  masksJson  String // { LEVEL: { path, cells, pct } }
+  statsJson  String          @default("{}") // real per-sheet stats computed at ingest
+  items      ExtractedItem[]
+
+  @@unique([documentId, pageNo])
+}
+
+model ExtractedItem {
+  id       String      @id @default(cuid())
+  pageId   String
+  page     DrawingPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  kind     String // CAMERA | ROOM | ZONE
+  label    String
+  code     String?
+  metaJson String?
+  x        Float
+  y        Float
+  w        Float
+  h        Float
+}
+
+model Submission {
+  id                String       @id @default(cuid())
+  ref               String       @unique
+  version           Int          @default(1)
+  parentId          String?
+  parent            Submission?  @relation("Revisions", fields: [parentId], references: [id])
+  revisions         Submission[] @relation("Revisions")
+  projectName       String
+  category          String
+  categoryGroup     String
+  retentionDays     Int
+  emirate           String
+  description       String?
+  declarationsJson  String?
+  status            String // UNDER_ANALYSIS | READY_FOR_REVIEW | APPROVED | REVISION_REQUESTED | SUPERSEDED
+  riskLevel         String?
+  complianceScore   Int?
+  coverageScore     Int?
+  recommendation    String?
+  applicantId       String
+  applicantName     String
+  orgId             String
+  org               Organization @relation(fields: [orgId], references: [id])
+  documentId        String?
+  document          Document?    @relation(fields: [documentId], references: [id])
+  selectedPagesJson String?
+  decisionComment   String?
+  decidedAt         DateTime?
+  decidedBy         String?
+  submittedAt       DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  isSeed            Boolean      @default(false)
+  fCritical         Int          @default(0)
+  fHigh             Int          @default(0)
+  fMedium           Int          @default(0)
+  fLow              Int          @default(0)
+  fInfo             Int          @default(0)
+  processingSeconds Int?
+  run               AnalysisRun?
+  reports           Report[]
+  audits            AuditEvent[]
+}
+
+model AnalysisRun {
+  id            String        @id @default(cuid())
+  submissionId  String        @unique
+  submission    Submission    @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  scenario      String // COMPLIANT | REVISION | GENERIC | UNKNOWN
+  pageId        String?
+  startedAt     DateTime      @default(now())
+  stagePlanJson String
+  resultsJson   String?
+  status        String        @default("RUNNING") // RUNNING | DONE
+  completedAt   DateTime?
+  notified      Boolean       @default(false)
+  findings      Finding[]
+  checks        CheckResult[]
+}
+
+model Finding {
+  id             String      @id @default(cuid())
+  runId          String
+  run            AnalysisRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  code           String
+  severity       String // CRITICAL | HIGH | MEDIUM | LOW | INFO
+  title          String
+  description    String
+  impact         String
+  recommendation String
+  clause         String
+  pageId         String?
+  x              Float?
+  y              Float?
+  w              Float?
+  h              Float?
+  sort           Int         @default(0)
+}
+
+model CheckResult {
+  id     String      @id @default(cuid())
+  runId  String
+  run    AnalysisRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  checkId String
+  grp    String
+  title  String
+  clause String
+  result String // PASS | FAIL | WARNING | NA | INFO
+  detail String?
+  sort   Int         @default(0)
+}
+
+model Report {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  type         String // COMPLIANCE | CERTIFICATE
+  path         String
+  createdAt    DateTime   @default(now())
+
+  @@unique([submissionId, type])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  href      String?
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+}
+
+model AuditEvent {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  actor        String
+  action       String
+  detail       String?
+  createdAt    DateTime   @default(now())
+}
