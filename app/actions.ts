@@ -40,7 +40,12 @@ export async function createSubmissionAction(input: {
   pageId: string;
 }) {
   const user = await getSessionUser();
-  if (!user || user.role !== "APPLICANT" || !user.orgId) redirect("/login");
+  if (
+    !user ||
+    (user.role !== "APPLICANT" && user.role !== "ENGINEER") ||
+    !user.orgId
+  )
+    redirect("/login");
   const cat = categoryById(input.categoryId);
   const ref = await allocateRef();
   const submission = await db.submission.create({
@@ -70,7 +75,11 @@ export async function createSubmissionAction(input: {
     },
   });
   await createRun(submission.id);
-  redirect(`/applicant/submissions/${submission.id}`);
+  redirect(
+    user.role === "ENGINEER"
+      ? `/engineer/submissions/${submission.id}`
+      : `/applicant/submissions/${submission.id}`,
+  );
 }
 
 export async function decideAction(input: {
@@ -120,7 +129,12 @@ export async function decideAction(input: {
 
 export async function resubmitAction(input: { submissionId: string; pageId: string }) {
   const user = await getSessionUser();
-  if (!user || user.role !== "APPLICANT" || !user.orgId) redirect("/login");
+  if (
+    !user ||
+    (user.role !== "APPLICANT" && user.role !== "ENGINEER") ||
+    !user.orgId
+  )
+    redirect("/login");
   const parent = await db.submission.findUniqueOrThrow({
     where: { id: input.submissionId },
   });
@@ -170,7 +184,11 @@ export async function resubmitAction(input: { submissionId: string; pageId: stri
     ],
   });
   await createRun(revised.id);
-  redirect(`/applicant/submissions/${revised.id}`);
+  redirect(
+    user.role === "ENGINEER"
+      ? `/engineer/submissions/${revised.id}`
+      : `/applicant/submissions/${revised.id}`,
+  );
 }
 
 export async function markNotificationsReadAction() {

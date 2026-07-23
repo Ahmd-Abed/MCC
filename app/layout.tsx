@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { NotificationsProvider } from "@/components/notifications-provider";
+import { GlobalLoaderProvider } from "@/components/global-loader";
 
 export const metadata: Metadata = {
   title: {
@@ -10,6 +11,10 @@ export const metadata: Metadata = {
   },
   description:
     "AI-assisted review of surveillance engineering designs against the MCC Manual of Standards for Surveillance Devices.",
+  icons: {
+    icon: "/MCC_LOGO_Transparent.png",
+    apple: "/MCC_LOGO_Transparent.png",
+  },
 };
 
 export default function RootLayout({
@@ -31,7 +36,9 @@ export default function RootLayout({
           to be re-fetched on every route change. Hoisting the provider up
           here keeps a single interval alive for the whole session.
         */}
-        <NotificationsProvider>{children}</NotificationsProvider>
+        <GlobalLoaderProvider>
+          <NotificationsProvider>{children}</NotificationsProvider>
+        </GlobalLoaderProvider>
       </body>
     </html>
   );

@@ -26,6 +26,8 @@ export function CommandPalette({ role }: { role: string }) {
         ]
       : [
           { label: "Engineer Dashboard", href: "/engineer", icon: LayoutDashboard },
+          { label: "New Surveillance Design Submission", href: "/engineer/new", icon: FilePlus2 },
+          { label: "My Submissions", href: "/engineer/submissions", icon: FolderOpen },
           { label: "Settings", href: "/demo", icon: SlidersHorizontal },
         ];
 

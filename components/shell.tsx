@@ -55,18 +55,38 @@ const NAV = {
       icon: LayoutDashboard,
       exact: true,
     },
+    {
+      href: "/engineer/submissions",
+      label: "My Submissions",
+      icon: FolderOpen,
+      exact: false,
+    },
+    {
+      href: "/engineer/new",
+      label: "New Submission",
+      icon: FilePlus2,
+      exact: false,
+    },
   ],
 };
 
-function crumbs(path: string): [string, string] {
+function crumbs(path: string, role: string): [string, string] {
+  const submissionSection =
+    role === "ENGINEER" ? "Monitoring & Control Center" : "Engineering Company";
   if (path === "/applicant")
-    return ["Engineering Company", "Company Dashboard"];
+    return [submissionSection, "Company Dashboard"];
   if (path.startsWith("/applicant/new"))
-    return ["Engineering Company", "New Surveillance Design Submission"];
+    return [submissionSection, "New Surveillance Design Submission"];
   if (path === "/applicant/submissions")
-    return ["Engineering Company", "My Submissions"];
+    return [submissionSection, "My Submissions"];
   if (path.startsWith("/applicant/submissions"))
-    return ["Engineering Company", "Submission Workspace"];
+    return [submissionSection, "Submission Workspace"];
+  if (path.startsWith("/engineer/new"))
+    return ["Monitoring & Control Center", "New Surveillance Design Submission"];
+  if (path === "/engineer/submissions")
+    return ["Monitoring & Control Center", "My Submissions"];
+  if (path.startsWith("/engineer/submissions"))
+    return ["Monitoring & Control Center", "Submission Workspace"];
   if (path === "/engineer")
     return ["Monitoring & Control Center", "Engineer Dashboard"];
   if (path.startsWith("/engineer/review"))
@@ -84,7 +104,7 @@ export function Shell({
 }) {
   const pathname = usePathname();
   const nav = NAV[user.role as keyof typeof NAV] ?? [];
-  const [section, title] = crumbs(pathname);
+  const [section, title] = crumbs(pathname, user.role);
   const initials = user.name
     .replace(/^Eng\.\s*/, "")
     .split(" ")
@@ -98,13 +118,21 @@ export function Shell({
       <PresenterOverlay />
 
       <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-ink">
-        <div className="px-5 pb-4 pt-5">
-          <OfficialBrand priority className="w-[210px]" />
-          <div className="mt-3 border-l-2 border-mcc-red/70 pl-2.5 text-[10px] font-medium tracking-wide text-ink">
-            Smart Design Approval Platform
+        <div className="px-4 pb-4 pt-3">
+          <div className="mx-auto h-[136px] w-full overflow-hidden">
+            <OfficialBrand
+              priority
+              className="mx-auto w-[215px] -translate-y-[40px] drop-shadow-[0_3px_8px_rgba(15,23,42,0.12)]"
+            />
+          </div>
+          <div className="mx-auto mt-1 flex w-fit items-center gap-2 rounded-full border border-mcc-red/15 bg-mcc-red/[0.035] px-3 py-1.5">
+            <span className="h-3 w-0.5 rounded-full bg-mcc-red" />
+            <span className="whitespace-nowrap text-[9.5px] font-semibold tracking-wide text-ink">
+              Smart Design Approval Platform
+            </span>
           </div>
         </div>
-        <div className="mx-5 h-px bg-slate-200" />
+        <div className="mx-5 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent" />
         <nav className="flex-1 space-y-1 px-3 py-4">
           {nav.map((item) => {
             const active = item.exact
@@ -149,6 +177,7 @@ export function Shell({
           <form action={logoutAction}>
             <button
               type="submit"
+              data-loading-message="Signing out…"
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-ink transition-colors duration-200 hover:bg-slate-100"
             >
               <LogOut className="size-4" /> Sign out

@@ -4,17 +4,16 @@ import {
   BadgeCheck,
   Bell,
   ClipboardList,
-  Eye,
   FileWarning,
   Inbox,
   Timer,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
-import { Card, Gauge, RecBadge, RiskBadge, Stat } from "@/components/ui";
+import { Card, Gauge, Stat } from "@/components/ui";
 import { ColumnChart, CompositionBar, HBarBreakdown, MetricRow } from "@/components/charts";
 import { CountUp } from "@/components/motion";
-import { QuickApprove } from "@/components/quick-approve";
+import { ReviewQueue } from "@/components/review-queue";
 import { fmtDuration, j, timeAgo, LEVEL_META, SEVERITY_META, cn } from "@/lib/util";
 
 export const metadata = { title: "Engineer Dashboard" };
@@ -28,39 +27,79 @@ export default async function EngineerDashboard({
   const { decision, ref } = await searchParams;
   const user = (await getSessionUser())!;
 
-  const [total, pending, approved, revisions] = await Promise.all([
-    db.submission.count(),
-    db.submission.count({ where: { status: "READY_FOR_REVIEW" } }),
-    db.submission.count({ where: { status: "APPROVED" } }),
-    db.submission.count({ where: { status: "REVISION_REQUESTED" } }),
-  ]);
-  const avg = await db.submission.aggregate({
-    _avg: { complianceScore: true, processingSeconds: true },
-    _sum: { fCritical: true, fHigh: true, fMedium: true, fLow: true, fInfo: true },
-  });
-  const [recApprove, recRevision, analysesCompleted] = await Promise.all([
-    db.submission.count({ where: { recommendation: "APPROVE" } }),
-    db.submission.count({ where: { recommendation: "REQUEST_REVISION" } }),
+  const [
+    statusCounts,
+    recommendationCounts,
+    avg,
+    analysesCompleted,
+    queue,
+    recent,
+    notifications,
+    sheets,
+  ] = await Promise.all([
+    db.submission.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.submission.groupBy({
+      by: ["recommendation"],
+      _count: { _all: true },
+    }),
+    db.submission.aggregate({
+      _avg: { complianceScore: true, processingSeconds: true },
+      _sum: {
+        fCritical: true,
+        fHigh: true,
+        fMedium: true,
+        fLow: true,
+        fInfo: true,
+      },
+    }),
     db.analysisRun.count({ where: { status: "DONE" } }),
+    db.submission.findMany({
+      where: { status: "READY_FOR_REVIEW" },
+      orderBy: { submittedAt: "desc" },
+      include: { org: true, run: { select: { resultsJson: true } } },
+    }),
+    db.submission.findMany({
+      orderBy: { updatedAt: "desc" },
+      take: 7,
+      include: { org: true },
+    }),
+    db.notification.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+    db.drawingPage.findMany({ orderBy: { pageNo: "asc" } }),
   ]);
-  const queue = await db.submission.findMany({
-    where: { status: "READY_FOR_REVIEW" },
-    orderBy: { submittedAt: "asc" },
-    include: { org: true, run: { select: { resultsJson: true } } },
-  });
-  const recent = await db.submission.findMany({
-    orderBy: { updatedAt: "desc" },
-    take: 7,
-    include: { org: true },
-  });
-  const notifications = await db.notification.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-    take: 5,
-  });
+
+  const statusCount = (status: string) =>
+    statusCounts.find((item) => item.status === status)?._count._all ?? 0;
+  const recommendationCount = (recommendation: string) =>
+    recommendationCounts.find(
+      (item) => item.recommendation === recommendation,
+    )?._count._all ?? 0;
+  const total = statusCounts.reduce(
+    (sum, item) => sum + item._count._all,
+    0,
+  );
+  const pending = statusCount("READY_FOR_REVIEW");
+  const approved = statusCount("APPROVED");
+  const revisions = statusCount("REVISION_REQUESTED");
+  const recApprove = recommendationCount("APPROVE");
+  const recRevision = recommendationCount("REQUEST_REVISION");
+
+  const queueItems = queue.map((submission) => ({
+    id: submission.id,
+    ref: submission.ref,
+    projectName: submission.projectName,
+    organizationName: submission.org.name,
+    submittedAgo: timeAgo(submission.submittedAt),
+    floor: j<{ floor?: string }>(submission.run?.resultsJson, {}).floor ?? null,
+    complianceScore: submission.complianceScore,
+    riskLevel: submission.riskLevel,
+    recommendation: submission.recommendation,
+  }));
 
   // Package Intelligence — 100% computed from the ingested drawing package
-  const sheets = await db.drawingPage.findMany({ orderBy: { pageNo: "asc" } });
   type SheetStat = { cameras?: number; byLevel?: Record<string, number> };
   const perFloor = sheets.map((p) => {
     const st = j<SheetStat>(p.statsJson, {});
@@ -133,69 +172,11 @@ export default async function EngineerDashboard({
         <Stat label="Revision Requests" value={<CountUp value={revisions} />} sub="returned for correction" icon={<FileWarning className="size-5" />} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        {/* review queue */}
-        <Card className="xl:col-span-2" accent>
-          <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-            <div className="text-sm font-bold text-ink">Review Queue</div>
-            <div className="text-xs text-slate-400">{queue.length} applications awaiting action</div>
-          </div>
-          {queue.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-400">Queue is clear — nothing awaiting review.</div>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-[10px] uppercase tracking-wider text-slate-400">
-                  <th className="px-5 py-2.5 font-semibold">Application</th>
-                  <th className="px-3 py-2.5 font-semibold">Sheet</th>
-                  <th className="px-3 py-2.5 font-semibold">Score</th>
-                  <th className="px-3 py-2.5 font-semibold">Risk</th>
-                  <th className="px-3 py-2.5 font-semibold">AI Recommendation</th>
-                  <th className="px-5 py-2.5 text-right font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {queue.map((s) => {
-                  const floor = j<{ floor?: string }>(s.run?.resultsJson, {}).floor;
-                  return (
-                    <tr key={s.id} className="border-b border-line/60 transition last:border-0 hover:bg-gold-soft/25">
-                      <td className="px-5 py-3">
-                        <Link href={`/engineer/review/${s.id}`} className="font-mono text-[12px] font-bold text-gold-deep hover:underline">
-                          {s.ref}
-                        </Link>
-                        <div className="max-w-56 truncate text-xs font-medium text-ink">{s.projectName}</div>
-                        <div className="text-[11px] text-slate-400">
-                          {s.org.name} · {timeAgo(s.submittedAt)}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 text-xs text-slate-600">{floor ?? "—"}</td>
-                      <td className="px-3 py-3 text-sm font-bold tabular-nums text-ink">
-                        {s.complianceScore != null ? `${s.complianceScore}%` : "—"}
-                      </td>
-                      <td className="px-3 py-3"><RiskBadge risk={s.riskLevel} /></td>
-                      <td className="px-3 py-3">
-                        <RecBadge rec={s.recommendation} />
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Link
-                            href={`/engineer/review/${s.id}`}
-                            className="inline-flex items-center gap-1 rounded-md border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-gold hover:text-gold-deep"
-                          >
-                            <Eye className="size-3" /> Review
-                          </Link>
-                          {s.recommendation === "APPROVE" && <QuickApprove submissionId={s.id} refNo={s.ref} />}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </Card>
+      {/* review queue */}
+      <ReviewQueue items={queueItems} />
 
-        {/* AI performance */}
+      {/* analysis overview */}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
         <Card accent className="p-5">
           <div className="mb-3 flex items-center gap-2 text-sm font-bold text-ink">
             <Activity className="size-4 text-gold-deep" /> AI Performance
@@ -216,6 +197,22 @@ export default async function EngineerDashboard({
             <MetricRow label="Manual review baseline" value="6.5 days" sub="industry benchmark" />
             <MetricRow label="Analyses completed" value={String(analysesCompleted)} />
           </div>
+        </Card>
+
+        <Card accent className="p-5">
+          <div className="mb-4 text-sm font-bold text-ink">Recommendation Status</div>
+          <HBarBreakdown
+            rows={[
+              { label: "Recommended for Approval", value: recApprove, color: "#059669" },
+              { label: "Requires Revision", value: recRevision, color: "#d97706" },
+              { label: "Under Review", value: pending, color: "#2563eb" },
+            ]}
+          />
+        </Card>
+
+        <Card accent className="p-5">
+          <div className="mb-4 text-sm font-bold text-ink">Findings by Severity</div>
+          <HBarBreakdown rows={severityRows} />
         </Card>
       </div>
 
@@ -246,27 +243,8 @@ export default async function EngineerDashboard({
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        {/* recommendation status */}
-        <Card accent className="p-5">
-          <div className="mb-4 text-sm font-bold text-ink">Recommendation Status</div>
-          <HBarBreakdown
-            rows={[
-              { label: "Recommended for Approval", value: recApprove, color: "#059669" },
-              { label: "Requires Revision", value: recRevision, color: "#d97706" },
-              { label: "Under Review", value: pending, color: "#2563eb" },
-            ]}
-          />
-        </Card>
-
-        {/* findings by severity */}
-        <Card accent className="p-5">
-          <div className="mb-4 text-sm font-bold text-ink">Findings by Severity</div>
-          <HBarBreakdown rows={severityRows} />
-        </Card>
-
-        {/* recent + notifications */}
-        <div className="space-y-4">
+      {/* recent activity */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <Card accent>
             <div className="border-b border-line px-5 py-3 text-sm font-bold text-ink">Recent Applications</div>
             <div>
@@ -318,7 +296,6 @@ export default async function EngineerDashboard({
               ))
             )}
           </Card>
-        </div>
       </div>
     </div>
   );

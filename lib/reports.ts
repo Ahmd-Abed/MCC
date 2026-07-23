@@ -41,7 +41,11 @@ const INK = rgb(0.09, 0.11, 0.14);
 const GREY = rgb(0.42, 0.45, 0.5);
 const LIGHT = rgb(0.96, 0.95, 0.92);
 const WHITE = rgb(1, 1, 1);
-const BRAND_LOGO = path.join(process.cwd(), "public", "MCC_LOGO.svg");
+const BRAND_LOGO = path.join(
+  process.cwd(),
+  "public",
+  "MCC_LOGO_Transparent.png",
+);
 const REPORT_TEMPLATE = path.join(process.cwd(), "lib", "reports.ts");
 
 const SEV_COLOR: Record<string, RGB> = {
@@ -132,7 +136,7 @@ async function qrPng(text: string) {
 }
 
 async function brandLogoPng() {
-  return sharp(BRAND_LOGO, { density: 300 })
+  return sharp(BRAND_LOGO)
     .resize({ width: 1200, withoutEnlargement: false })
     .png()
     .toBuffer();
@@ -230,7 +234,14 @@ export async function ensureComplianceReport(
     color: INK,
   });
   cover.drawRectangle({ x: 0, y: 766, width: 595.28, height: 4, color: GOLD });
-  cover.drawImage(brand, { x: 402, y: 785, width: 153, height: 40.4 });
+  cover.drawRectangle({
+    x: 493,
+    y: 776,
+    width: 62,
+    height: 62,
+    color: WHITE,
+  });
+  cover.drawImage(brand, { x: 497, y: 780, width: 54, height: 54 });
   cover.drawText("SMART DESIGN APPROVAL PLATFORM", {
     x: 40,
     y: 812,
@@ -1194,7 +1205,7 @@ export async function ensureCertificate(submissionId: string): Promise<string> {
     page.drawText(text, { x: (W - w) / 2, y, size, font, color });
   };
 
-  page.drawImage(brand, { x: W / 2 - 87, y: 510, width: 174, height: 46 });
+  page.drawImage(brand, { x: W / 2 - 27, y: 510, width: 54, height: 54 });
   center("SMART DESIGN APPROVAL PLATFORM", 497, 8.5, helvB, GOLD_DARK);
   page.drawLine({
     start: { x: 300, y: 484 },

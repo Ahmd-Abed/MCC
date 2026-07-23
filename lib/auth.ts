@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { createHmac } from "crypto";
+import { cache } from "react";
 import { db } from "./db";
 
 const SECRET = "mcc-demo-portal-2026";
@@ -20,7 +21,7 @@ export async function destroySession() {
   jar.delete("mcc_session");
 }
 
-export async function getSessionUser() {
+export const getSessionUser = cache(async function getSessionUser() {
   const jar = await cookies();
   const raw = jar.get("mcc_session")?.value;
   if (!raw) return null;
@@ -30,4 +31,4 @@ export async function getSessionUser() {
   const sig = raw.slice(dot + 1);
   if (!id || sig !== sign(id)) return null;
   return db.user.findUnique({ where: { id }, include: { org: true } });
-}
+});

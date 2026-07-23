@@ -9,7 +9,7 @@ export default async function ApplicantLayout({
 }) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (user.role !== "APPLICANT") redirect("/engineer");
+  if (user.role !== "APPLICANT" && user.role !== "ENGINEER") redirect("/login");
   return (
     <Shell
       user={{ name: user.name, title: user.title, org: user.org?.name, role: user.role }}

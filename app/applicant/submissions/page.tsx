@@ -10,8 +10,17 @@ export const dynamic = "force-dynamic";
 
 export default async function SubmissionsListPage() {
   const user = (await getSessionUser())!;
+  const submissionsPath =
+    user.role === "ENGINEER"
+      ? "/engineer/submissions"
+      : "/applicant/submissions";
+  const newSubmissionPath =
+    user.role === "ENGINEER" ? "/engineer/new" : "/applicant/new";
   const submissions = await db.submission.findMany({
-    where: { orgId: user.orgId! },
+    where:
+      user.role === "ENGINEER"
+        ? { applicantId: user.id }
+        : { orgId: user.orgId! },
     orderBy: { submittedAt: "desc" },
     include: { run: { select: { resultsJson: true } } },
   });
@@ -24,7 +33,7 @@ export default async function SubmissionsListPage() {
           {submissions.filter((s) => s.status === "APPROVED").length} approved
         </div>
         <Link
-          href="/applicant/new"
+          href={newSubmissionPath}
           className="inline-flex items-center gap-2 rounded-lg border border-mcc-red bg-transparent px-4 py-2.5 text-sm font-bold text-mcc-red shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-mcc-red hover:text-white hover:shadow-[0_8px_20px_rgba(200,18,46,0.2)] active:translate-y-0 active:shadow-sm"
         >
           <FilePlus2 className="size-4" /> New Surveillance Design Submission
@@ -64,7 +73,7 @@ export default async function SubmissionsListPage() {
                   >
                     <td className="px-5 py-3.5">
                       <Link
-                        href={`/applicant/submissions/${s.id}`}
+                        href={`${submissionsPath}/${s.id}`}
                         className="font-mono text-[13px] font-semibold text-gold-deep"
                       >
                         {s.ref}
@@ -109,7 +118,7 @@ export default async function SubmissionsListPage() {
                     </td>
                     <td className="px-2 py-3.5">
                       <Link
-                        href={`/applicant/submissions/${s.id}`}
+                        href={`${submissionsPath}/${s.id}`}
                         aria-label="Open"
                       >
                         <ChevronRight className="size-4 text-slate-300 transition group-hover:text-gold-deep" />

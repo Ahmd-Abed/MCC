@@ -29,7 +29,7 @@ export default async function Home() {
         <OfficialBrand
           light
           priority
-          className="w-[260px] drop-shadow-[0_5px_18px_rgba(0,0,0,0.25)]"
+          className="w-[130px] drop-shadow-[0_5px_18px_rgba(0,0,0,0.25)]"
         />
         <Link
           href="/login"

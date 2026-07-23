@@ -63,7 +63,7 @@
       transform: none;
     }
   }
-  @keyframes page-fade {
+@keyframes page-fade {
     from {
       opacity: 0;
     }
@@ -209,6 +209,18 @@
       opacity: 1;
       transform: none;
     }
+  }
+}
+
+@keyframes loader-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  50% {
+    transform: translateX(50%);
+  }
+  100% {
+    transform: translateX(210%);
   }
 }
 

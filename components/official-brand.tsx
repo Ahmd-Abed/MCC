@@ -3,25 +3,26 @@ import { cn } from "@/lib/util";
 export function OfficialBrand({
   className,
   priority = false,
-  light: _light = false,
+  light = false,
 }: {
   className?: string;
   priority?: boolean;
-  /**
-   * Reserved for a future white/inverted lockup on dark surfaces.
-   * Currently a no-op — only one SVG is shipped (`/MCC_LOGO.svg`).
-   */
+  /** Adds contrast behind the transparent logo on dark surfaces. */
   light?: boolean;
 }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/MCC_LOGO.svg"
+      src="/MCC_LOGO_Transparent.png"
       alt="MCC — Monitoring and Control Center"
-      width={848}
-      height={224}
+      width={500}
+      height={500}
       fetchPriority={priority ? "high" : "auto"}
-      className={cn("h-auto max-w-full shrink-0 object-contain", className)}
+      className={cn(
+        "h-auto max-w-full shrink-0 object-contain",
+        light && "rounded-xl bg-white/95 p-2 shadow-sm",
+        className,
+      )}
     />
   );
 }

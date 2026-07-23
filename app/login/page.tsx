@@ -44,13 +44,17 @@ export default async function LoginPage({
           <div className="h-px bg-gradient-to-r from-transparent via-gold/70 to-transparent shadow-[0_0_26px_3px_rgba(200,18,46,0.35)]" />
         </div>
         <div>
-          <OfficialBrand
-            light
-            priority
-            className="w-[260px] drop-shadow-[0_6px_22px_rgba(0,0,0,0.3)]"
-          />
-          <div className="mt-3 border-l-2 border-gold pl-3 text-[11px] font-medium tracking-wide text-slate-300">
-            Smart Design Approval Platform
+          <div className="h-[145px] w-[220px] overflow-hidden rounded-2xl bg-white/95 shadow-[0_12px_35px_rgba(0,0,0,0.28)] ring-1 ring-white/15">
+            <OfficialBrand
+              priority
+              className="mx-auto w-[215px] -translate-y-[39px]"
+            />
+          </div>
+          <div className="mt-3 flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+            <span className="h-3 w-0.5 rounded-full bg-mcc-red" />
+            <span className="text-[10px] font-semibold tracking-wide text-slate-200">
+              Smart Design Approval Platform
+            </span>
           </div>
         </div>
 
@@ -93,7 +97,12 @@ export default async function LoginPage({
         </div>
         <div className="w-full max-w-md animate-fade-up">
           <div className="mb-8 lg:hidden">
-            <OfficialBrand priority className="w-[230px]" />
+            <div className="h-[112px] w-[180px] overflow-hidden">
+              <OfficialBrand
+                priority
+                className="mx-auto w-[180px] -translate-y-[32px]"
+              />
+            </div>
             <div className="mt-3 text-sm font-bold text-ink">
               MCC Smart Design Approval Platform
             </div>
@@ -118,6 +127,7 @@ export default async function LoginPage({
                 <input type="hidden" name="password" value="Demo@2026" />
                 <button
                   type="submit"
+                  data-loading-message={`Signing in as ${p.name}…`}
                   className="group flex w-full items-center gap-4 rounded-xl border border-line bg-white p-4 text-left shadow-sm transition hover:border-gold hover:shadow-md"
                 >
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-gold-soft text-gold-deep">
@@ -166,6 +176,7 @@ export default async function LoginPage({
             />
             <button
               type="submit"
+              data-loading-message="Signing in…"
               className="w-full rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-2"
             >
               Sign in
