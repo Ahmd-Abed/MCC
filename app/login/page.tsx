@@ -16,6 +16,7 @@ const personas = [
     email: "applicant@alnoor-demo.ae",
     name: "Eng. Sara Al Mansoori",
     role: "Engineering Company",
+    badgeClass: "bg-ink text-white",
     org: "Al Noor Engineering Consultants",
     icon: <Building2 className="size-5" />,
     hint: "Submits surveillance designs for approval",
@@ -24,6 +25,7 @@ const personas = [
     email: "engineer@mcc-demo.ae",
     name: "Eng. Khalid Al Suwaidi",
     role: "MCC Engineer",
+    badgeClass: "bg-mcc-red text-white",
     org: "Monitoring and Control Center",
     icon: <BadgeCheck className="size-5" />,
     hint: "Reviews AI findings and approves by exception",
@@ -138,7 +140,9 @@ export default async function LoginPage({
                       <span className="text-sm font-semibold text-ink">
                         {p.name}
                       </span>
-                      <span className="rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold">
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide shadow-sm ${p.badgeClass}`}
+                      >
                         {p.role}
                       </span>
                     </div>
